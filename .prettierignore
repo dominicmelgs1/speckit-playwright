@@ -1,0 +1,7 @@
+node_modules/
+dist/
+coverage/
+reports/
+playwright-report/
+allure-results/
+package-lock.json

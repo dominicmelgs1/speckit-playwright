@@ -1,0 +1,19 @@
+# Node
+node_modules/
+dist/
+coverage/
+*.log
+
+# Playwright
+playwright-report/
+reports/
+.test-results/
+
+# Env
+.env*
+
+# OS/IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
