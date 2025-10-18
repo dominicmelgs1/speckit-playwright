@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
 const EnvSchema = z.object({
-  TEST_ENV: z.string().default('dev'),
-  BASE_URL: z.string().url().default('https://playwright.dev'),
+  TEST_ENV: z.string().default('qa'),
+  BASE_URL: z.string().url(),
   API_BASE_URL: z.string().url().optional(),
 });
 

@@ -4,6 +4,7 @@ import { BasePage } from './BasePage';
 export class HomePage extends BasePage {
   private heading: Locator;
   private getStartedLink: Locator;
+  // private elementName : Locator;
 
   constructor(page: Page) {
     super(page);

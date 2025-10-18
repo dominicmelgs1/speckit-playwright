@@ -17,3 +17,4 @@ reports/
 Thumbs.db
 .vscode/
 .idea/
+.auth/

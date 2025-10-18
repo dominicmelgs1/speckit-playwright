@@ -10,6 +10,7 @@ type Fixtures = {
   adminContext: BrowserContext;
   userPage: Page;
   adminPage: Page;
+  loginPage: Page;
 };
 
 export const test = base.extend<Fixtures>({
@@ -36,6 +37,12 @@ export const test = base.extend<Fixtures>({
   },
   adminPage: async ({ adminContext }, use) => {
     const page = await adminContext.newPage();
+    await use(page);
+    await page.close();
+  },
+  // Add page here
+  loginPage: async ({ userContext }, use) => {
+    const page = await userContext.newPage();
     await use(page);
     await page.close();
   },

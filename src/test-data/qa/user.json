@@ -1,0 +1,16 @@
+{
+    "users": {
+        "admin": {
+        "username": "admin_user",
+        "password": "admin_pass"
+        },
+        "regular": {
+        "username": "regular_user",
+        "password": "regular_pass"
+        }
+    },
+    "settings": {
+        "theme": "dark",
+        "notifications": true
+    }
+}

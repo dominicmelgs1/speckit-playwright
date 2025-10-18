@@ -4,12 +4,17 @@ import * as path from 'path';
 import dotenv from 'dotenv';
 import { getResolvedEnv } from './src/utils/env';
 
-const TEST_ENV = process.env.TEST_ENV || 'dev'; //Default to dev if not set
 const rootEnvPath = path.resolve(process.cwd(), '.env');
-const envSpecificPath = path.resolve(process.cwd(), `.env.${TEST_ENV}`);
 if (fs.existsSync(rootEnvPath)) dotenv.config({ path: rootEnvPath });
+// After loading root .env, resolve TEST_ENV
+const TEST_ENV = process.env.TEST_ENV || 'dev'; // Default to dev if not set
+const envSpecificPath = path.resolve(process.cwd(), `.env.${TEST_ENV}`);
 if (fs.existsSync(envSpecificPath)) dotenv.config({ path: envSpecificPath });
 const resolved = getResolvedEnv();
+const STORAGE_STATE = '.auth/admin.json';
+console.log(
+  `[playwright.config] Using BASE_URL=${resolved.BASE_URL} | API_BASE_URL=${resolved.apiBaseURL} | TEST_ENV=${TEST_ENV}`,
+);
 
 export default defineConfig({
   testDir: './tests', //Where tests are located
@@ -30,13 +35,40 @@ export default defineConfig({
     video: 'retain-on-failure',
     screenshot: 'only-on-failure',
     testIdAttribute: 'data-testid',
+    actionTimeout: 15_000,
   },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
-    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
-    { name: 'mobile-chrome', use: { ...devices['Pixel 5'] } },
-    { name: 'mobile-safari', use: { ...devices['iPhone 12'] } },
+    // Setup project to create authenticated storage state
+    {
+      name: 'setup',
+      testMatch: 'setup/**/*.spec.ts',
+      use: { storageState: undefined },
+    },
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'], storageState: STORAGE_STATE },
+      dependencies: ['setup'],
+    },
+    {
+      name: 'firefox',
+      use: { ...devices['Desktop Firefox'], storageState: STORAGE_STATE },
+      dependencies: ['setup'],
+    },
+    {
+      name: 'webkit',
+      use: { ...devices['Desktop Safari'], storageState: STORAGE_STATE },
+      dependencies: ['setup'],
+    },
+    {
+      name: 'mobile-chrome',
+      use: { ...devices['Pixel 5'], storageState: STORAGE_STATE },
+      dependencies: ['setup'],
+    },
+    {
+      name: 'mobile-safari',
+      use: { ...devices['iPhone 12'], storageState: STORAGE_STATE },
+      dependencies: ['setup'],
+    },
   ],
   metadata: { TEST_ENV, apiBaseURL: resolved.apiBaseURL },
 });

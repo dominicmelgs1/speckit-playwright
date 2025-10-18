@@ -1,95 +1,111 @@
 # Playwright TypeScript Framework
 
-See USAGE.md for quick start, commands and examples.
+Modern Playwright + TypeScript test framework with POMs, seeded data, API client, rich reporting, and CI hooks.
 
-## Structure
+## Project Layout
 
 ```
 src/
-  (locators are defined inline within Page Object classes)
-  pages/           # Page Object Models (e.g. HomePage.ts) with inline locators
-  utils/           # Reusable utilities (apiClient, dataFactory, logger, matchers)
+   pages/           # Page Objects (e.g. HomePage.ts, LoginPage.ts)
+   utils/           # Reusable utilities (apiClient, dataFactory, logger, matchers, env)
 tests/
-  ui/              # UI specs (@ui, @smoke)
-  api/             # API specs (@api, @smoke)
+   setup/           # Setup specs (create storage state)
+   ui/              # UI specs
+   api/             # API specs
 ```
 
-## Features
+## Key Features
 
-- Cross‑browser (Chromium/Firefox/WebKit) with retries, trace/video on retry
-- Seeded Faker data generation (`seedFaker` + `buildUser`)
-- API client wrapper with retries + Zod schema validation
+- Cross‑browser (Chromium/Firefox/WebKit) projects + mobile emulation
+- Tracing/video on retry; optional forced trace via CLI or UI
+- Seeded Faker data (`seedFaker`, `buildUser`)
+- API client with retries + Zod schema validation
 - Custom matcher `toBeWithin`
 - Allure + JUnit + HTML reporters
-- Env-specific test data loader (`src/utils/testData`) resolving src/test-data/<TEST_ENV>/...
+- Deterministic env loading: `.env` then `.env.$TEST_ENV`
+- Setup project to generate storage state once for authenticated tests
 
-- Deterministic environment loading: `.env` + `.env.$TEST_ENV`
-- Page Object Model structure (example: `HomePage`)
+## Environment
 
-## Getting Started
+1. Copy `.env.example` to `.env` and set:
+    - `BASE_URL` (e.g. https://admin.hebrewexpressions.com/)
+    - `API_BASE_URL` (optional; defaults to BASE_URL)
+    - `TEST_ENV` (dev|qa|stage)
+    - `EMAIL`, `PASSWORD` for setup login
+2. The config logs resolved values at startup for visibility.
 
-1. Install deps:
+## Scripts
+
+- Install dependencies:
    ```powershell
    npm ci
    ```
-2. (Optional) Copy `.env.example` to `.env` and set `BASE_URL`, `API_BASE_URL`, `TEST_ENV`.
-3. Run tests:
+- Run all tests:
    ```powershell
-   npm test             # All tests
-   npm run test:ui      # UI only
-   npm run test:api     # API only
-   npm run test:smoke   # Tagged @smoke
+   npm test
    ```
-4. Show last HTML report:
+- UI and API only:
+   ```powershell
+   npm run test:ui
+   npm run test:api
+   ```
+- Open Playwright UI with trace recording on:
+   ```powershell
+   npm run pw:ui
+   ```
+- Run setup project in UI (creates `.auth/admin.json`):
+   ```powershell
+   npm run pw:setup
+   ```
+- Show last HTML report:
    ```powershell
    npm run report
    ```
 
-## Docker
+## Storage State Setup
 
-```powershell
-docker build -t pwf .
-docker run --rm -e BASE_URL -e API_BASE_URL -e TEST_ENV pwf
-```
+- `tests/setup/auth.setup.spec.ts` performs a real login using `EMAIL` and `PASSWORD` and saves `.auth/admin.json`.
+- `playwright.config.ts` defines a `setup` project and makes all other projects depend on it while using that storage state.
+- After running setup once, other specs start authenticated.
+
+## Debugging and Trace Viewer
+
+- Run interactively:
+   ```powershell
+   npx playwright test --ui
+   npx playwright test --ui --trace on
+   ```
+- Inspector mode:
+   ```powershell
+   npx playwright test --debug
+   ```
+- Open a specific trace zip:
+   ```powershell
+   npx playwright show-trace .\test-results\<test-folder>\trace.zip
+   ```
+
+## Linting & Formatting
+
+- ESLint v9 flat config with TypeScript + Playwright rules
+- Prettier formatting
+- Pre-commit hooks with Husky + lint-staged
+   ```powershell
+   npm run prepare
+   ```
 
 ## CI
 
-- Jenkins pipeline provided in `Jenkinsfile` (matrix by browser & env)
-- Optionally add a GitHub Actions workflow: `.github/workflows/ci.yml`
+- Jenkins pipeline in `Jenkinsfile`
+- GitHub Actions workflow `.github/workflows/ci.yml` (install, lint, tests, upload reports)
 
-### Pre-commit hooks
+## Extending
 
-Husky + lint-staged are set up to run ESLint and Prettier on staged files.
-If hooks are not running, ensure you have executed:
+- Add new POMs under `src/pages` and use in `tests/ui`
+- Extend API contracts with Zod schemas and `ApiClient`
+- Add matchers in `src/utils/matchers` and import in specs
 
-```powershell
-npm run prepare
-```
+## Troubleshooting
 
-## Utilities
-
-Import from the barrel:
-
-```ts
-import { ApiClient, buildUser, seedFaker, logger } from '../src/utils';
-```
-
-## Page Objects
-
-Example usage in a spec:
-
-```ts
-import { HomePage } from '../../src/pages/HomePage';
-const home = new HomePage(page);
-await home.goto();
-await home.assertLoaded();
-```
-
-## Matchers
-
-`toBeWithin(min, max)` is auto-registered by importing `src/utils/matchers` inside a spec or in a global test setup.
-
-## Notes
-
-- Replace demo API calls in `tests/api/sample.api.spec.ts` with real endpoints.
-- Extend POMs under `src/pages` as the test surface grows.
+- “No tests found”: scripts were updated to target folders (`tests/ui`, `tests/api`) instead of grep filters. Use `npm run test:ui` / `npm run test:api`.
+- Navigates to the wrong host: ensure `.env` has `BASE_URL` and `TEST_ENV`. We load `.env` first, then `.env.$TEST_ENV`. Config prints resolved values at startup.
+- Login selectors fail: adjust `LoginPage` to match your app (use regex names or placeholders), or pause with `--debug` and inspect the roles/names.
